@@ -34,7 +34,7 @@ Owner: Johann Kruger (Simpology). Design: https://claude.ai/artifact/VJAm4jcwHu1
   too; Customer FK is PROTECT). Customers belong to one organisation; certificates carry `org` (name) and `org_id`
   (optional claim). Manual licences in the admin pick a Customer (autocomplete), never type an email.
 - Products and tiers are data (`Product`, `Tier`), never code. The agreed tiers (Free, Starter, Professional,
-  Enterprise; codes `<app>-t1..t4` never change) are in `licensing/catalogue.py`, loaded by migrations 0002 and 0010;
+  Enterprise; codes `<app>-t1..t4` never change) are in `licensing/catalogue.py`, loaded by migrations 0002, 0010 and 0011 (Cadence and Company Compliance Insight, two modules of one app, each its own product);
   later changes are made in the admin or by a new data migration. `Tier.features` lists every feature the tier
   includes (each tier has the lower tiers' too); the apps check them, the store shows what each adds
   (`store.FEATURE_LABELS`, `FREE_INCLUDES`). Each tier has a yearly (`price_usd`, `provider_price_id`) and a monthly

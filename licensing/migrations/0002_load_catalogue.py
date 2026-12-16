@@ -4,7 +4,8 @@ from django.db import migrations
 def load(apps, schema_editor):
     from licensing import catalogue
 
-    catalogue.load(apps.get_model("licensing", "Product"), apps.get_model("licensing", "Tier"))
+    catalogue.load(apps.get_model("licensing", "Product"), apps.get_model("licensing", "Tier"),
+                   only=["pi-safety", "pi-cashflow"])
 
 
 class Migration(migrations.Migration):

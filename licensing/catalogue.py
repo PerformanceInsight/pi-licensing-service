@@ -9,6 +9,9 @@
 - Limits: a name → maximum map, None = unlimited. Over a limit, the app is read-only (view, export, download only)
   until the account is back under it or has a bigger licence.
 - Prices in USD: yearly costs the same as 10 months.
+- Cadence Insight and Company Compliance Insight (added 16 Dec 2026, migration 0011) are two modules of one app, each
+  its own product and licence: the app holds one licence per module. Both count companies and users. Cadence
+  (meetings) has few companies and many users; Company Compliance has a few companies and very few users.
 """
 
 SAFETY_STARTER = ["safety_file_reports", "reports", "import_export"]
@@ -18,6 +21,9 @@ SAFETY_ENTERPRISE = SAFETY_PRO + ["multi_account", "priority_support"]
 CASHFLOW_STARTER = ["import_export"]
 CASHFLOW_PRO = CASHFLOW_STARTER + ["salary_lines", "change_history"]
 CASHFLOW_ENTERPRISE = CASHFLOW_PRO + ["multi_account", "priority_support"]
+
+CADENCE_ENTERPRISE = ["multi_account", "priority_support"]
+COMPANY_COMPLIANCE_ENTERPRISE = ["multi_account", "priority_support"]
 
 # (code, name, limits, features, yearly USD, monthly USD, free)
 PRODUCTS = [
@@ -49,12 +55,39 @@ PRODUCTS = [
              False),
         ],
     },
+    {
+        "code": "pi-cadence",
+        "name": "Cadence Insight",
+        "limit_names": ["companies", "users"],
+        "tiers": [
+            ("cadence-t1", "Free", {"companies": 1, "users": 5}, [], "0", "0", True),
+            ("cadence-t2", "Starter", {"companies": 2, "users": 25}, [], "148", "15", False),
+            ("cadence-t3", "Professional", {"companies": 4, "users": 100}, [], "248", "25", False),
+            ("cadence-t4", "Enterprise", {"companies": 10, "users": None}, CADENCE_ENTERPRISE, "448", "45", False),
+        ],
+    },
+    {
+        "code": "pi-company-compliance",
+        "name": "Company Compliance Insight",
+        "limit_names": ["companies", "users"],
+        "tiers": [
+            ("company-compliance-t1", "Free", {"companies": 1, "users": 1}, [], "0", "0", True),
+            ("company-compliance-t2", "Starter", {"companies": 2, "users": 2}, [], "148", "15", False),
+            ("company-compliance-t3", "Professional", {"companies": 4, "users": 5}, [], "248", "25", False),
+            ("company-compliance-t4", "Enterprise", {"companies": 10, "users": 10}, COMPANY_COMPLIANCE_ENTERPRISE,
+             "448", "45", False),
+        ],
+    },
 ]
 
 
-def load(Product, Tier, all_fields=False):
-    """Write the catalogue. Migration 0002 runs before the newer fields exist, so it writes only the first ones."""
+def load(Product, Tier, all_fields=False, only=None):
+    """Write the catalogue. Migration 0002 runs before the newer fields exist, so it writes only the first ones.
+    `only` (product codes) limits it to those products, so a migration that adds a product leaves the others' tiers
+    (and any admin changes to them) alone."""
     for spec in PRODUCTS:
+        if only is not None and spec["code"] not in only:
+            continue
         product, _ = Product.objects.update_or_create(
             code=spec["code"], defaults={"name": spec["name"], "limit_names": spec["limit_names"]}
         )

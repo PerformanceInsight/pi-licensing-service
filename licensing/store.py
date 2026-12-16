@@ -28,6 +28,7 @@ LIMIT_LABELS = {
     "resources": "People, vehicles and tools",
     "users": "Users",
     "cashflow_lines": "Cash flow lines",
+    "companies": "Companies",
     "safety_file_indexes": "Safety file indexes",
 }
 
@@ -51,6 +52,14 @@ FREE_INCLUDES = {
         "Scenarios",
         "Archiving lines",
         "Two-factor sign-in and security log",
+        "One Org ID across all Performance Insight applications",
+    ],
+    "pi-cadence": [
+        "Meeting management",
+        "One Org ID across all Performance Insight applications",
+    ],
+    "pi-company-compliance": [
+        "Company compliance tracking",
         "One Org ID across all Performance Insight applications",
     ],
 }

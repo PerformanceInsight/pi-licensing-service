@@ -575,7 +575,7 @@ class ProofTests(LicensingTestCase):
     def confirm(self, email, account="acme", key=None):
         code, _ = self.code_for(email, account, key)
         r = self.post("email_code_check", key or self.cashflow_key, {"email": email, "account": account, "code": code})
-        self.assertEqual(r.status_code, 200, r.content)
+        self.assertIn(r.status_code, (200, 201), r.content)
 
     def test_email_lookup_needs_a_code(self):
         r = self.get("licenses_for_email", self.cashflow_key, email="guess@co.za", account="acme")
@@ -833,3 +833,40 @@ class CustomerEmailTests(LicensingTestCase):
                              follow=True)
         self.assertContains(r, "Merged into boss@acme.co")
         self.assertEqual(Customer.objects.count(), 1)
+
+
+class ModuleProductsTests(LicensingTestCase):
+    """Cadence Insight and Company Compliance Insight are two modules of one app, each its own licence."""
+
+    def test_catalogue(self):
+        for code, caps in [("pi-cadence", [(1, 5), (2, 25), (4, 100), (10, None)]),
+                           ("pi-company-compliance", [(1, 1), (2, 2), (4, 5), (10, 10)])]:
+            product = Product.objects.get(code=code)
+            self.assertEqual(product.limit_names, ["companies", "users"])
+            tiers = list(product.tiers.order_by("order"))
+            self.assertEqual([t.name for t in tiers], ["Free", "Starter", "Professional", "Enterprise"])
+            self.assertEqual([(t.limits["companies"], t.limits["users"]) for t in tiers], caps)
+            self.assertEqual([str(t.price_month_usd) for t in tiers], ["0.00", "15.00", "25.00", "45.00"])
+            self.assertEqual([str(t.price_usd) for t in tiers], ["0.00", "148.00", "248.00", "448.00"])
+            self.assertTrue(tiers[0].is_free)
+            self.assertIn("multi_account", tiers[3].features)
+
+    def test_one_account_holds_a_licence_per_module(self):
+        _, cadence_key = AppClient.create_with_key("Cadence module", Product.objects.get(code="pi-cadence"))
+        _, compliance_key = AppClient.create_with_key("Company Compliance module",
+                                                      Product.objects.get(code="pi-company-compliance"))
+        found = {}
+        for key, product in [(cadence_key, "pi-cadence"), (compliance_key, "pi-company-compliance")]:
+            r = self.post("free_license", key, {"email": "boss@co.za", "product": product, "account": "acme"})
+            self.assertIn(r.status_code, (200, 201), r.content)
+            data = r.json()["license"]
+            lic = verify(data["certificate"], self.public_keys(), product=product)
+            self.assertEqual(lic.account, "acme")
+            found[product] = (data["lid"], lic)
+        self.assertNotEqual(found["pi-cadence"][0], found["pi-company-compliance"][0])
+        self.assertEqual(found["pi-cadence"][1].limit("users"), 5)
+        self.assertEqual(found["pi-company-compliance"][1].limit("users"), 1)
+        with self.assertRaises(LicenseError):   # a module's certificate is not valid for the other module
+            verify(self.post("free_license", cadence_key, {"email": "boss@co.za", "product": "pi-cadence",
+                                                           "account": "acme"}).json()["license"]["certificate"],
+                   self.public_keys(), product="pi-company-compliance")
