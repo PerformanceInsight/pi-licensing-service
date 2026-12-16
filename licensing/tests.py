@@ -840,7 +840,7 @@ class ModuleProductsTests(LicensingTestCase):
 
     def test_catalogue(self):
         for code, caps in [("pi-cadence", [(1, 5), (2, 25), (4, 100), (10, None)]),
-                           ("pi-company-compliance", [(1, 1), (2, 2), (4, 5), (10, 10)])]:
+                           ("pi-company-compliance", [(1, 2), (2, 5), (4, 10), (10, None)])]:
             product = Product.objects.get(code=code)
             self.assertEqual(product.limit_names, ["companies", "users"])
             tiers = list(product.tiers.order_by("order"))
@@ -865,7 +865,7 @@ class ModuleProductsTests(LicensingTestCase):
             found[product] = (data["lid"], lic)
         self.assertNotEqual(found["pi-cadence"][0], found["pi-company-compliance"][0])
         self.assertEqual(found["pi-cadence"][1].limit("users"), 5)
-        self.assertEqual(found["pi-company-compliance"][1].limit("users"), 1)
+        self.assertEqual(found["pi-company-compliance"][1].limit("users"), 2)
         with self.assertRaises(LicenseError):   # a module's certificate is not valid for the other module
             verify(self.post("free_license", cadence_key, {"email": "boss@co.za", "product": "pi-cadence",
                                                            "account": "acme"}).json()["license"]["certificate"],
